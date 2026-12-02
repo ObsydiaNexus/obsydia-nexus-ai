@@ -10,7 +10,7 @@ from engine import (
     recovery_simulation,
     system_status
 )
-
+from market_data import ASSETS, get_market_data, analyze_market
 from storage import (
     load_history,
     add_history,
@@ -190,6 +190,42 @@ elif page == "Smart Recovery":
 
 # MARKET SCANNER
 elif page == "Market Scanner":
+
+    st.header("Market Scanner")
+    st.caption("Analyse des marchés en données réelles")
+
+    asset = st.selectbox(
+        "Actif à analyser",
+        list(ASSETS.keys())
+    )
+
+    if st.button("Lancer l'analyse"):
+
+        with st.spinner("Analyse du marché en cours..."):
+
+            data = get_market_data(asset)
+            result = analyze_market(data)
+
+        if result:
+
+            st.success("Analyse terminée")
+
+            a, b, c = st.columns(3)
+
+            a.metric("Cours actuel", f"${result['price']:,.4f}")
+            b.metric("Variation 24h", f"{result['daily_change']}%")
+            c.metric("Variation 7 jours", f"{result['weekly_change']}%")
+
+            st.metric("Volatilité", f"{result['volatility']}%")
+
+            st.subheader("Tendance")
+            st.write(result["trend"])
+
+            st.subheader("Historique des cours")
+            st.line_chart(data["Close"])
+
+        else:
+            st.error("Données indisponibles pour cet actif.")
 
     st.header(page)
 
