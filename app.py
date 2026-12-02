@@ -1,18 +1,21 @@
 import streamlit as st
 import pandas as pd
-import numpy as np
-import json
-import os
-from datetime import datetime
+
 from engine import (
     MODULES,
     capital_distribution,
     risk_analysis,
-    market_analysis,
     crash_analysis,
     decision_engine,
     recovery_simulation,
     system_status
+)
+
+from storage import (
+    load_history,
+    add_history,
+    load_settings,
+    save_settings
 )
 
 st.set_page_config(
@@ -21,6 +24,7 @@ st.set_page_config(
     layout="wide"
 )
 
+# DESIGN
 st.markdown("""
 <style>
 .stApp {
@@ -39,30 +43,16 @@ h1, h2, h3 {
 st.title("🌑 OBSYDIA NEXUS AI")
 st.caption("INTELLIGENCE • PROTECTION • STRATÉGIE")
 
-# MENU
-menu = [
-    "Dashboard",
-    "Capital Guardian",
-    "Risk Guardian",
-    "Crash Predictor",
-    "Market Scanner",
-    "AI Decision Engine",
-    "Smart Recovery",
-    "Portfolio Manager",
-    "Volatility Monitor",
-    "Trend Detector",
-    "Liquidity Watch",
-    "Loss Controller",
-    "Profit Protector",
-    "Entry Analyzer",
-    "Exit Analyzer",
-    "Strategy Simulator",
-    "Nexus Intelligence",
-    "Historique"
-]
+# MÉMOIRE
+settings = load_settings()
+history = load_history()
+
+# NAVIGATION
+menu = ["Dashboard"] + list(MODULES.values()) + ["Historique"]
 
 page = st.sidebar.selectbox("NAVIGATION", menu)
 
+# CAPITAL
 st.sidebar.markdown("---")
 st.sidebar.subheader("Configuration du capital")
 
@@ -75,8 +65,13 @@ capital = st.sidebar.number_input(
 
 reserve_rate = st.sidebar.slider(
     "Réserve de protection (%)",
-    0, 100, 56
+    0, 100,
+    int(settings.get("reserve_rate", 56))
 )
+
+if reserve_rate != settings.get("reserve_rate", 56):
+    settings["reserve_rate"] = reserve_rate
+    save_settings(settings)
 
 distribution = capital_distribution(
     capital,
@@ -85,14 +80,9 @@ distribution = capital_distribution(
 
 st.sidebar.metric("Capital total", f"{capital:.2f} €")
 st.sidebar.metric("Réserve", f"{distribution['reserve']:.2f} €")
-st.sidebar.metric("Capital mobilisable", f"{distribution['available']:.2f} €")
+st.sidebar.metric("Disponible", f"{distribution['available']:.2f} €")
 
-# DONNÉES DE SIMULATION
-if "history" not in st.session_state:
-    st.session_state.history = []
-
-st.sidebar.markdown("---")
-st.sidebar.caption("MODE SIMULATION — AUCUN ORDRE RÉEL")
+st.sidebar.caption("MODE SIMULATION")
 
 # DASHBOARD
 if page == "Dashboard":
@@ -102,41 +92,37 @@ if page == "Dashboard":
     a, b, c = st.columns(3)
 
     a.metric("Capital", f"{capital:.2f} €")
-    b.metric("Réserve protégée", f"{distribution['reserve']:.2f} €")
-    c.metric("Capital mobilisable", f"{distribution['available']:.2f} €")
+    b.metric("Réserve", f"{distribution['reserve']:.2f} €")
+    c.metric("Disponible", f"{distribution['available']:.2f} €")
 
-    st.markdown("---")
+    st.progress(reserve_rate / 100)
 
     st.subheader("Architecture OBSYDIA")
-
-    st.write(f"Modules intégrés : {len(MODULES)}")
 
     for number, name in MODULES.items():
         st.write(f"🟢 {number} — {name}")
 
-    st.info("Les analyses nécessitent des données de marché réelles ou des données de simulation.")
+    st.info("Moteur central opérationnel en mode simulation.")
 
 # CAPITAL GUARDIAN
 elif page == "Capital Guardian":
 
-    st.header("Capital Guardian")
+    st.header(page)
 
     st.metric("Capital total", f"{capital:.2f} €")
     st.metric("Réserve", f"{distribution['reserve']:.2f} €")
-    st.metric("Capital mobilisable", f"{distribution['available']:.2f} €")
+    st.metric("Disponible", f"{distribution['available']:.2f} €")
 
-    st.progress(reserve_rate / 100)
-
-    st.warning("La réserve est une règle de répartition comptable, pas une garantie contre les pertes.")
+    st.warning("La réserve est une règle de répartition, pas une garantie contre les pertes.")
 
 # RISK GUARDIAN
 elif page == "Risk Guardian":
 
-    st.header("Risk Guardian")
+    st.header(page)
 
-    volatility = st.slider("Volatilité simulée", 0, 100, 20)
-    drawdown = st.slider("Baisse maximale simulée", 0, 100, 10)
-    liquidity = st.slider("Liquidité simulée", 0, 100, 80)
+    volatility = st.slider("Volatilité", 0, 100, 20)
+    drawdown = st.slider("Baisse maximale", 0, 100, 10)
+    liquidity = st.slider("Liquidité", 0, 100, 80)
 
     result = risk_analysis(volatility, drawdown, liquidity)
 
@@ -147,7 +133,7 @@ elif page == "Risk Guardian":
 # CRASH PREDICTOR
 elif page == "Crash Predictor":
 
-    st.header("Crash Predictor")
+    st.header(page)
 
     volatility = st.slider("Volatilité", 0, 100, 30)
     drawdown = st.slider("Baisse du marché", 0, 100, 20)
@@ -163,23 +149,10 @@ elif page == "Crash Predictor":
     st.subheader(result["alert"])
     st.warning(result["prediction_type"])
 
-# MARKET SCANNER
-elif page == "Market Scanner":
-
-    st.header("Market Scanner")
-
-    asset = st.selectbox(
-        "Actif à analyser",
-        ["Bitcoin", "Ethereum", "Solana", "BNB", "XRP"]
-    )
-
-    st.info(f"Actif sélectionné : {asset}")
-    st.warning("Connexion aux données de marché non activée.")
-
 # AI DECISION ENGINE
 elif page == "AI Decision Engine":
 
-    st.header("AI Decision Engine")
+    st.header(page)
 
     risk = st.selectbox(
         "Niveau de risque",
@@ -187,23 +160,18 @@ elif page == "AI Decision Engine":
     )
 
     trend = st.selectbox(
-        "Tendance simulée",
+        "Tendance",
         ["HAUSSIER", "BAISSIER", "LATÉRAL"]
     )
 
-    risk_data = {"level": risk}
+    decision = decision_engine({"level": risk}, trend)
 
-    decision = decision_engine(risk_data, trend)
-
-    st.subheader("Décision du moteur")
     st.info(decision)
-
-    st.caption("Moteur de règles simulé, pas une intelligence artificielle prédictive.")
 
 # SMART RECOVERY
 elif page == "Smart Recovery":
 
-    st.header("Smart Recovery")
+    st.header(page)
 
     loss = st.slider("Perte simulée (%)", 0, 95, 20)
 
@@ -216,26 +184,37 @@ elif page == "Smart Recovery":
 
     if result["recovery_needed_percent"] is not None:
         st.metric(
-            "Hausse nécessaire pour revenir au capital initial",
+            "Hausse nécessaire pour récupérer",
             f"{result['recovery_needed_percent']:.2f} %"
         )
+
+# MARKET SCANNER
+elif page == "Market Scanner":
+
+    st.header(page)
+
+    asset = st.selectbox(
+        "Actif",
+        ["Bitcoin", "Ethereum", "Solana", "BNB", "XRP"]
+    )
+
+    st.info(f"Actif sélectionné : {asset}")
+    st.warning("Les données de marché ne sont pas encore connectées.")
 
 # PORTFOLIO MANAGER
 elif page == "Portfolio Manager":
 
-    st.header("Portfolio Manager")
-
-    st.write("Répartition théorique du capital")
+    st.header(page)
 
     st.metric("Réserve", f"{distribution['reserve']:.2f} €")
     st.metric("Disponible", f"{distribution['available']:.2f} €")
 
-    st.warning("Aucun portefeuille réel n'est connecté.")
+    st.info("Aucun portefeuille réel connecté.")
 
 # VOLATILITY MONITOR
 elif page == "Volatility Monitor":
 
-    st.header("Volatility Monitor")
+    st.header(page)
 
     value = st.slider("Volatilité simulée", 0, 100, 25)
 
@@ -251,19 +230,19 @@ elif page == "Volatility Monitor":
 # TREND DETECTOR
 elif page == "Trend Detector":
 
-    st.header("Trend Detector")
+    st.header(page)
 
     trend = st.selectbox(
         "Tendance simulée",
         ["HAUSSIÈRE", "BAISSIÈRE", "LATÉRALE"]
     )
 
-    st.subheader(trend)
+    st.info(trend)
 
 # LIQUIDITY WATCH
 elif page == "Liquidity Watch":
 
-    st.header("Liquidity Watch")
+    st.header(page)
 
     liquidity = st.slider("Liquidité simulée", 0, 100, 75)
 
@@ -272,16 +251,16 @@ elif page == "Liquidity Watch":
 # LOSS CONTROLLER
 elif page == "Loss Controller":
 
-    st.header("Loss Controller")
+    st.header(page)
 
-    loss_limit = st.slider("Limite de perte (%)", 1, 50, 10)
+    limit = st.slider("Limite de perte (%)", 1, 50, 10)
 
-    st.metric("Limite configurée", f"{loss_limit}%")
+    st.metric("Limite configurée", f"{limit}%")
 
 # PROFIT PROTECTOR
 elif page == "Profit Protector":
 
-    st.header("Profit Protector")
+    st.header(page)
 
     profit = st.number_input("Gain simulé (€)", min_value=0.0)
 
@@ -293,21 +272,21 @@ elif page == "Profit Protector":
 # ENTRY ANALYZER
 elif page == "Entry Analyzer":
 
-    st.header("Entry Analyzer")
+    st.header(page)
 
-    st.info("Analyse d'entrée en attente de données de marché.")
+    st.info("En attente de données de marché.")
 
 # EXIT ANALYZER
 elif page == "Exit Analyzer":
 
-    st.header("Exit Analyzer")
+    st.header(page)
 
-    st.info("Analyse de sortie en attente de données de marché.")
+    st.info("En attente de données de marché.")
 
 # STRATEGY SIMULATOR
 elif page == "Strategy Simulator":
 
-    st.header("Strategy Simulator")
+    st.header(page)
 
     initial = st.number_input(
         "Capital initial (€)",
@@ -324,7 +303,7 @@ elif page == "Strategy Simulator":
 # NEXUS INTELLIGENCE
 elif page == "Nexus Intelligence":
 
-    st.header("Nexus Intelligence")
+    st.header(page)
 
     status = system_status()
 
@@ -334,15 +313,31 @@ elif page == "Nexus Intelligence":
 # HISTORIQUE
 elif page == "Historique":
 
-    st.header("Historique")
+    st.header(page)
 
-    if st.session_state.history:
+    history = load_history()
+
+    if history:
         st.dataframe(
-            pd.DataFrame(st.session_state.history),
+            pd.DataFrame(history),
             use_container_width=True
         )
     else:
-        st.info("Aucune opération enregistrée.")
+        st.info("Aucune analyse enregistrée pour le moment.")
 
+    if st.button("Actualiser l'historique"):
+        st.rerun()
+
+# ENREGISTREMENT D'UNE SESSION
 st.markdown("---")
+
+if st.button("Enregistrer une analyse"):
+
+    add_history(
+        "Analyse du capital",
+        f"Capital : {capital} € | Réserve : {distribution['reserve']} € | Disponible : {distribution['available']} €"
+    )
+
+    st.success("Analyse enregistrée.")
+
 st.caption("OBSYDIA NEXUS AI • VERSION 1.0 • SIMULATION")
