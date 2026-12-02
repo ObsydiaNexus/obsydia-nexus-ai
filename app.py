@@ -201,7 +201,7 @@ elif page == "Market Scanner":
 
     if st.button("Lancer l'analyse"):
 
-        with st.spinner("Analyse du marché en cours..."):
+        with st.spinner("Analyse en cours..."):
 
             data = get_market_data(asset)
             result = analyze_market(data)
@@ -221,22 +221,10 @@ elif page == "Market Scanner":
             st.subheader("Tendance")
             st.write(result["trend"])
 
-            st.subheader("Historique des cours")
             st.line_chart(data["Close"])
 
         else:
-            st.error("Données indisponibles pour cet actif.")
-
-    st.header(page)
-
-    asset = st.selectbox(
-        "Actif",
-        ["Bitcoin", "Ethereum", "Solana", "BNB", "XRP"]
-    )
-
-    st.info(f"Actif sélectionné : {asset}")
-    st.warning("Les données de marché ne sont pas encore connectées.")
-
+            st.error("Données indisponibles.")
 # PORTFOLIO MANAGER
 elif page == "Portfolio Manager":
 
