@@ -418,7 +418,7 @@ elif crash_risk >= 60:
 else:
     st.success("Risque simulé modéré ou faible.")
     
-    # ==================================
+   # ==================================
 # RISK GUARDIAN
 # ==================================
 
@@ -427,31 +427,30 @@ st.header("🛡️ RISK GUARDIAN")
 
 st.write("Système de protection et de gestion du capital.")
 
-capital_risk = st.number_input(
-    "Capital total (€)",
-    min_value=0.0,
-    value=1000.0,
-    step=50.0,
-    key="risk_capital"
-)
-
-reserve_rate = 0.56
-reserve_amount = capital_risk * reserve_rate
-available_amount = capital_risk - reserve_amount
+reserve_amount = capital * reserve_rate / 100
+available_amount = capital - reserve_amount
 
 col1, col2 = st.columns(2)
 
 with col1:
-    st.metric("Capital protégé (56%)", f"{reserve_amount:.2f} €")
+    st.metric(
+        "Capital protégé",
+        f"{reserve_amount:.2f} €"
+    )
 
 with col2:
-    st.metric("Capital disponible (44%)", f"{available_amount:.2f} €")
+    st.metric(
+        "Capital disponible",
+        f"{available_amount:.2f} €"
+    )
 
-st.progress(reserve_rate)
+st.progress(reserve_rate / 100)
 
 st.success("Réserve de sécurité calculée.")
 
-st.caption("Protection simulée : aucune transaction réelle.")
+st.caption(
+    "Protection simulée : aucune transaction réelle."
+)
 
 # ==================================
 # AI MARKET INTELLIGENCE
