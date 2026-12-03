@@ -316,7 +316,7 @@ elif average_risk >= 20:
     st.info("🟡 SURVEILLANCE ACTIVE")
 else:
     st.success("🟢 MARCHÉ STABLE")
-            if average_risk >= 70:
+if average_risk >= 70:
                 st.error("ALERTE : risque global critique.")
 
             elif average_risk >= 45:
