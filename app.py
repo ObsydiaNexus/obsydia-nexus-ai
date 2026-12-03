@@ -17,7 +17,7 @@ from storage import (
     load_settings,
     save_settings
 )
-
+from intelligence import analyze_intelligence
 st.set_page_config(
     page_title="OBSYDIA NEXUS AI",
     page_icon="🌑",
