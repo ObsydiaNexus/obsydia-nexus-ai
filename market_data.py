@@ -9,7 +9,17 @@ ASSETS = {
     "Ethereum": "ETH-USD",
     "Solana": "SOL-USD",
     "BNB": "BNB-USD",
-    "XRP": "XRP-USD"
+    "XRP": "XRP-USD",
+    "Cardano": "ADA-USD",
+    "Dogecoin": "DOGE-USD",
+    "Polkadot": "DOT-USD",
+    "Avalanche": "AVAX-USD",
+    "Chainlink": "LINK-USD",
+    "Litecoin": "LTC-USD",
+    "Bitcoin Cash": "BCH-USD",
+    "TRON": "TRX-USD",
+    "Stellar": "XLM-USD",
+    "SUI": "SUI-USD"
 }
 
 COINBASE_ASSETS = {
