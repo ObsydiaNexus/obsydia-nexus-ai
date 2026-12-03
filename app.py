@@ -478,3 +478,72 @@ st.info(
     "Analyse indicative basée sur les paramètres sélectionnés. "
     "Aucune donnée de marché réelle n'est encore connectée."
 )
+# ==================================
+# SMART RECOVERY
+# ==================================
+
+st.markdown("---")
+st.header("⚡ SMART RECOVERY")
+
+st.write("Système intelligent de récupération du capital.")
+
+initial_capital = st.number_input(
+    "Capital initial (€)",
+    min_value=0.0,
+    value=1000.0,
+    step=100.0,
+    key="recovery_initial"
+)
+
+current_capital = st.number_input(
+    "Capital actuel (€)",
+    min_value=0.0,
+    value=800.0,
+    step=50.0,
+    key="recovery_current"
+)
+
+if initial_capital > 0:
+
+    loss = max(0, initial_capital - current_capital)
+
+    recovery_percentage = (
+        current_capital / initial_capital
+    ) * 100
+
+    recovery_needed = max(0, initial_capital - current_capital)
+
+    st.markdown("### Analyse de récupération")
+
+    st.metric("Perte constatée", f"{loss:.2f} €")
+
+    st.metric(
+        "Capital restant",
+        f"{current_capital:.2f} €"
+    )
+
+    st.metric(
+        "Capital à récupérer",
+        f"{recovery_needed:.2f} €"
+    )
+
+    st.metric(
+        "Capital conservé",
+        f"{recovery_percentage:.1f}%"
+    )
+
+    if loss > 0:
+        st.warning(
+            "Une récupération progressive est nécessaire."
+        )
+    else:
+        st.success(
+            "Capital initial préservé."
+        )
+
+    st.caption(
+        "SMART RECOVERY • Simulation uniquement."
+    )
+
+else:
+    st.info("Saisissez un capital initial supérieur à zéro.")
