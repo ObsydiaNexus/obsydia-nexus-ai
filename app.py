@@ -170,24 +170,178 @@ elif page == "Crash Predictor":
     st.subheader(result["alert"])
     st.warning(result["prediction_type"])
 
+# ==================================
 # AI DECISION ENGINE
+# ==================================
+
 elif page == "AI Decision Engine":
 
-    st.header(page)
+    st.header("🧠 AI DECISION ENGINE")
 
-    risk = st.selectbox(
-        "Niveau de risque",
-        ["FAIBLE", "MODÉRÉ", "ÉLEVÉ", "CRITIQUE"]
+    st.caption(
+        "Moteur d'analyse et d'aide à la décision multi-cryptomonnaies."
     )
 
-    trend = st.selectbox(
-        "Tendance",
-        ["HAUSSIER", "BAISSIER", "LATÉRAL"]
+    st.write(
+        "OBSYDIA évalue les tendances, la volatilité "
+        "et les variations des actifs."
     )
 
-    decision = decision_engine({"level": risk}, trend)
+    if st.button(
+        "LANCER L'ANALYSE DÉCISIONNELLE",
+        key="decision_engine_run"
+    ):
 
-    st.info(decision)
+        decisions = []
+
+        progress = st.progress(0)
+        status = st.empty()
+
+        assets_list = list(ASSETS.keys())
+        total = len(assets_list)
+
+        for index, asset in enumerate(assets_list):
+
+            status.write(
+                f"Évaluation de {asset} ({index + 1}/{total})..."
+            )
+
+            try:
+                data = get_market_data(
+                    asset,
+                    period="3mo",
+                    interval="1d"
+                )
+
+                analysis = analyze_market(data)
+
+                if analysis is not None:
+
+                    trend = analysis["trend"]
+                    volatility = analysis["volatility"]
+                    weekly_change = analysis["weekly_change"]
+                    daily_change = analysis["daily_change"]
+
+                    score = 50
+
+                    if trend == "HAUSSIÈRE":
+                        score += 20
+                    else:
+                        score -= 20
+
+                    if weekly_change > 0:
+                        score += 15
+                    else:
+                        score -= 15
+
+                    if daily_change > 0:
+                        score += 10
+                    else:
+                        score -= 10
+
+                    if volatility < 3:
+                        score += 10
+                    elif volatility >= 5:
+                        score -= 15
+
+                    score = max(0, min(100, score))
+
+                    if score >= 75:
+                        decision = "CONFIGURATION FAVORABLE"
+                        risk_level = "MODÉRÉ"
+
+                    elif score >= 55:
+                        decision = "À SURVEILLER"
+                        risk_level = "MODÉRÉ"
+
+                    elif score >= 35:
+                        decision = "PRUDENCE"
+                        risk_level = "ÉLEVÉ"
+
+                    else:
+                        decision = "RISQUE IMPORTANT"
+                        risk_level = "ÉLEVÉ"
+
+                    decisions.append({
+                        "Cryptomonnaie": asset,
+                        "Score": score,
+                        "Tendance": trend,
+                        "Variation 24h (%)": daily_change,
+                        "Variation 7j (%)": weekly_change,
+                        "Volatilité (%)": volatility,
+                        "Risque": risk_level,
+                        "Décision": decision
+                    })
+
+            except Exception:
+                pass
+
+            progress.progress((index + 1) / total)
+
+        progress.empty()
+        status.empty()
+
+        if decisions:
+
+            df_decisions = pd.DataFrame(decisions)
+
+            df_decisions = df_decisions.sort_values(
+                by="Score",
+                ascending=False
+            )
+
+            st.success(
+                f"Analyse terminée : {len(decisions)} actifs évalués."
+            )
+
+            st.subheader("🏆 Classement décisionnel")
+
+            st.dataframe(
+                df_decisions,
+                use_container_width=True,
+                hide_index=True
+            )
+
+            best = df_decisions.iloc[0]
+
+            st.subheader("⭐ Meilleure configuration détectée")
+
+            st.metric(
+                best["Cryptomonnaie"],
+                f"{best['Score']}/100"
+            )
+
+            st.info(
+                f"Évaluation : {best['Décision']}"
+            )
+
+            st.subheader("🛡️ Gestion des risques")
+
+            risky = df_decisions[
+                df_decisions["Risque"] == "ÉLEVÉ"
+            ]
+
+            if not risky.empty:
+                st.dataframe(
+                    risky,
+                    use_container_width=True,
+                    hide_index=True
+                )
+            else:
+                st.success("Aucun actif classé en risque élevé.")
+
+            st.caption(
+                "Score indicatif basé sur des règles techniques. "
+                "Ce moteur ne prédit pas les cours et ne réalise "
+                "aucune transaction."
+            )
+
+        else:
+
+            st.error(
+                "Impossible d'obtenir suffisamment de données "
+                "pour effectuer l'analyse."
+            )
 
 # SMART RECOVERY
 elif page == "Smart Recovery":
