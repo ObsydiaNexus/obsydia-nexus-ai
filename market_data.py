@@ -83,7 +83,7 @@ def get_live_market_data(asset):
     except Exception:
         return None
         
-        def analyze_market(data):
+def analyze_market(data):
 
     if data is None or len(data) < 20:
         return None
