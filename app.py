@@ -151,25 +151,203 @@ elif page == "Risk Guardian":
     st.subheader(result["level"])
     st.warning(result["action"])
 
+# ==================================
 # CRASH PREDICTOR
+# ==================================
+
 elif page == "Crash Predictor":
 
-    st.header(page)
+    st.header("🚨 CRASH PREDICTOR")
 
-    volatility = st.slider("Volatilité", 0, 100, 30)
-    drawdown = st.slider("Baisse du marché", 0, 100, 20)
-    market_change = st.slider("Variation du marché (%)", -50, 50, 0)
-
-    result = crash_analysis(
-        volatility,
-        drawdown,
-        market_change
+    st.caption(
+        "Surveillance des risques de baisse sur les marchés crypto."
     )
 
-    st.metric("Indicateur de risque", result["score"])
-    st.subheader(result["alert"])
-    st.warning(result["prediction_type"])
+    if st.button(
+        "LANCER LA DÉTECTION DES RISQUES",
+        key="crash_scan_run"
+    ):
 
+        crash_results = []
+
+        progress = st.progress(0)
+        status = st.empty()
+
+        assets_list = list(ASSETS.keys())
+        total = len(assets_list)
+
+        for index, asset in enumerate(assets_list):
+
+            status.write(
+                f"Surveillance de {asset} ({index + 1}/{total})..."
+            )
+
+            try:
+                data = get_market_data(
+                    asset,
+                    period="3mo",
+                    interval="1d"
+                )
+
+                analysis = analyze_market(data)
+
+                if analysis is not None:
+
+                    volatility = analysis["volatility"]
+                    daily_change = analysis["daily_change"]
+                    weekly_change = analysis["weekly_change"]
+
+                    recent_data = data["Close"].dropna()
+
+                    if len(recent_data) >= 20:
+
+                        highest = recent_data.tail(20).max()
+                        current = recent_data.iloc[-1]
+
+                        drawdown = (
+                            (current / highest) - 1
+                        ) * 100
+
+                    else:
+                        drawdown = 0
+
+                    score = 0
+
+                    if volatility >= 5:
+                        score += 30
+                    elif volatility >= 3:
+                        score += 15
+
+                    if daily_change <= -5:
+                        score += 30
+                    elif daily_change <= -3:
+                        score += 20
+                    elif daily_change < 0:
+                        score += 10
+
+                    if weekly_change <= -10:
+                        score += 25
+                    elif weekly_change <= -5:
+                        score += 15
+
+                    if drawdown <= -15:
+                        score += 15
+                    elif drawdown <= -10:
+                        score += 10
+
+                    score = min(score, 100)
+
+                    if score >= 70:
+                        alert = "ALERTE CRITIQUE"
+                        level = "CRITIQUE"
+
+                    elif score >= 45:
+                        alert = "RISQUE ÉLEVÉ"
+                        level = "ÉLEVÉ"
+
+                    elif score >= 20:
+                        alert = "VIGILANCE"
+                        level = "MODÉRÉ"
+
+                    else:
+                        alert = "RISQUE FAIBLE"
+                        level = "FAIBLE"
+
+                    crash_results.append({
+                        "Cryptomonnaie": asset,
+                        "Risque": score,
+                        "Niveau": level,
+                        "Variation 24h (%)": daily_change,
+                        "Variation 7j (%)": weekly_change,
+                        "Volatilité (%)": volatility,
+                        "Baisse depuis le plus haut 20j (%)": round(
+                            drawdown, 2
+                        ),
+                        "Alerte": alert
+                    })
+
+            except Exception:
+                pass
+
+            progress.progress((index + 1) / total)
+
+        progress.empty()
+        status.empty()
+
+        if crash_results:
+
+            crash_df = pd.DataFrame(crash_results)
+
+            crash_df = crash_df.sort_values(
+                by="Risque",
+                ascending=False
+            )
+
+            st.success(
+                f"Surveillance terminée : "
+                f"{len(crash_results)} actifs analysés."
+            )
+
+            st.subheader("🚨 Tableau des risques")
+
+            st.dataframe(
+                crash_df,
+                use_container_width=True,
+                hide_index=True
+            )
+
+            average_risk = crash_df["Risque"].mean()
+
+            st.subheader("🌐 Risque global du marché")
+
+            st.metric(
+                "Indice moyen de risque",
+                f"{average_risk:.1f}/100"
+            )
+
+            if average_risk >= 70:
+                st.error("ALERTE : risque global critique.")
+
+            elif average_risk >= 45:
+                st.warning("Vigilance : risque global élevé.")
+
+            elif average_risk >= 20:
+                st.info("Risque global modéré.")
+
+            else:
+                st.success("Risque global faible.")
+
+            critical = crash_df[
+                crash_df["Niveau"].isin(["CRITIQUE", "ÉLEVÉ"])
+            ]
+
+            st.subheader("⚠️ Cryptomonnaies sous surveillance")
+
+            if not critical.empty:
+
+                st.dataframe(
+                    critical,
+                    use_container_width=True,
+                    hide_index=True
+                )
+
+            else:
+                st.success(
+                    "Aucun actif ne présente actuellement "
+                    "un niveau de risque élevé selon ces critères."
+                )
+
+            st.caption(
+                "Indice expérimental basé sur les variations, "
+                "la volatilité et les baisses historiques. "
+                "Il ne prédit pas les krachs."
+            )
+
+        else:
+
+            st.error(
+                "Données insuffisantes pour analyser le marché."
+            )
 # ==================================
 # AI DECISION ENGINE
 # ==================================
