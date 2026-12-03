@@ -10,7 +10,12 @@ from engine import (
     recovery_simulation,
     system_status
 )
-from market_data import ASSETS, get_market_data, analyze_market
+from market_data import (
+    ASSETS,
+    get_market_data,
+    get_live_market_data,
+    analyze_market
+)
 from storage import (
     load_history,
     add_history,
