@@ -304,7 +304,18 @@ elif page == "Crash Predictor":
                 "Indice moyen de risque",
                 f"{average_risk:.1f}/100"
             )
+st.progress(
+    min(int(average_risk), 100)
+)
 
+if average_risk >= 70:
+    st.error("🔴 MARCHÉ SOUS TENSION")
+elif average_risk >= 45:
+    st.warning("🟠 VIGILANCE RENFORCÉE")
+elif average_risk >= 20:
+    st.info("🟡 SURVEILLANCE ACTIVE")
+else:
+    st.success("🟢 MARCHÉ STABLE")
             if average_risk >= 70:
                 st.error("ALERTE : risque global critique.")
 
