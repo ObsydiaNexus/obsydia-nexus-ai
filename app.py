@@ -62,11 +62,27 @@ st.sidebar.markdown("---")
 st.sidebar.subheader("Configuration du capital")
 
 capital = st.sidebar.number_input(
-    "Capital disponible (€)",
+    "Capital total (€)",
     min_value=0.0,
     value=0.0,
-    step=10.0
+    step=10.0,
+    key="global_capital"
 )
+
+reserve_rate = st.sidebar.slider(
+    "Réserve de protection (%)",
+    0, 100,
+    int(settings.get("reserve_rate", 56)),
+    key="global_reserve_rate"
+)
+
+reserve_amount = capital * reserve_rate / 100
+available_amount = capital - reserve_amount
+
+distribution = {
+    "reserve": reserve_amount,
+    "available": available_amount
+}
 
 reserve_rate = st.sidebar.slider(
     "Réserve de protection (%)",
