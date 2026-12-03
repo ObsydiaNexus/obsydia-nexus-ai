@@ -444,44 +444,115 @@ st.caption("Protection simulée : aucune transaction réelle.")
 st.markdown("---")
 st.header("🧠 AI MARKET INTELLIGENCE")
 
-st.write("Moteur d'analyse et d'interprétation du marché.")
-
-market_trend = st.selectbox(
-    "Tendance actuelle du marché",
-    ["Haussière", "Baissière", "Latérale"],
-    key="market_trend"
+st.write(
+    "Analyse du marché basée sur les données historiques "
+    "et les prix réels disponibles."
 )
 
-market_volatility = st.selectbox(
-    "Volatilité du marché",
-    ["Faible", "Modérée", "Élevée", "Extrême"],
-    key="market_volatility"
+market_assets = [
+    "Bitcoin",
+    "Ethereum",
+    "Solana",
+    "XRP"
+]
+
+selected_market_asset = st.selectbox(
+    "Cryptomonnaie à analyser",
+    market_assets,
+    key="ai_market_asset"
 )
 
-if market_trend == "Haussière" and market_volatility in ["Faible", "Modérée"]:
-    market_signal = "POSITIF"
-    confidence = 85
+if st.button(
+    "Lancer l'analyse du marché",
+    key="run_ai_market_analysis"
+):
 
-elif market_trend == "Baissière" and market_volatility == "Extrême":
-    market_signal = "RISQUE ÉLEVÉ"
-    confidence = 90
+    with st.spinner("Analyse des données en cours..."):
 
-elif market_trend == "Baissière":
-    market_signal = "NÉGATIF"
-    confidence = 75
+        live_data = get_live_market_data(
+            selected_market_asset
+        )
 
-else:
-    market_signal = "NEUTRE"
-    confidence = 60
+        historical_data = get_market_data(
+            selected_market_asset,
+            period="3mo",
+            interval="1d"
+        )
 
-st.markdown("### Résultat de l'analyse")
+        analysis = analyze_market(historical_data)
 
-st.metric("Signal du marché", market_signal)
-st.metric("Indice de confiance simulé", f"{confidence}%")
+    st.markdown("### Résultat de l'analyse")
 
-st.info(
-    "Analyse indicative basée sur les paramètres sélectionnés. "
-    "Aucune donnée de marché réelle n'est encore connectée."
+    if live_data is not None:
+
+        st.metric(
+            "Prix actuel",
+            f"{live_data['price']:,.2f} USD"
+        )
+
+        st.metric(
+            "Variation 24 h",
+            (
+                f"{live_data['daily_change']:.2f}%"
+                if live_data.get("daily_change") is not None
+                else "Non disponible"
+            )
+        )
+
+    else:
+        st.warning("Prix actuel indisponible.")
+
+    if analysis is not None:
+
+        trend = analysis["trend"]
+        volatility = analysis["volatility"]
+
+        st.metric(
+            "Tendance détectée",
+            trend
+        )
+
+        st.metric(
+            "Variation sur 7 jours",
+            f"{analysis['weekly_change']:.2f}%"
+        )
+
+        st.metric(
+            "Volatilité historique",
+            f"{volatility:.2f}%"
+        )
+
+        if trend == "HAUSSIÈRE" and volatility < 5:
+            signal = "POSITIF"
+
+        elif trend == "BAISSIÈRE" and volatility >= 5:
+            signal = "RISQUE ÉLEVÉ"
+
+        elif trend == "BAISSIÈRE":
+            signal = "NÉGATIF"
+
+        else:
+            signal = "NEUTRE"
+
+        st.metric(
+            "Signal du marché",
+            signal
+        )
+
+        st.success(
+            "Analyse effectuée à partir des données disponibles."
+        )
+
+    else:
+
+        st.warning(
+            "Données historiques insuffisantes "
+            "pour effectuer l'analyse."
+        )
+
+st.caption(
+    "OBSYDIA NEXUS AI • Analyse indicative. "
+    "Aucune prédiction ni transaction automatique."
 )
 # ==================================
 # SMART RECOVERY
