@@ -1,7 +1,8 @@
 import yfinance as yf
 import pandas as pd
 import streamlit as st
-
+import requests
+from datetime import datetime, timezone
 
 ASSETS = {
     "Bitcoin": "BTC-USD",
@@ -11,6 +12,13 @@ ASSETS = {
     "XRP": "XRP-USD"
 }
 
+BINANCE_ASSETS = {
+    "Bitcoin": "BTCUSDT",
+    "Ethereum": "ETHUSDT",
+    "Solana": "SOLUSDT",
+    "BNB": "BNBUSDT",
+    "XRP": "XRPUSDT"
+}
 
 @st.cache_data(ttl=300)
 def get_market_data(asset, period="3mo", interval="1d"):
@@ -33,9 +41,49 @@ def get_market_data(asset, period="3mo", interval="1d"):
 
     except Exception:
         return None
+        
+        @st.cache_data(ttl=60)
+def get_live_market_data(asset):
 
+    if asset not in BINANCE_ASSETS:
+        return None
 
-def analyze_market(data):
+    symbol = BINANCE_ASSETS[asset]
+
+    url = (
+        "https://api.binance.com/api/v3/ticker/24hr"
+        f"?symbol={symbol}"
+    )
+
+    try:
+        response = requests.get(
+            url,
+            timeout=10
+        )
+
+        response.raise_for_status()
+        data = response.json()
+
+        return {
+            "asset": asset,
+            "symbol": symbol,
+            "price": float(data["lastPrice"]),
+            "daily_change": float(data["priceChangePercent"]),
+            "volume": float(data["volume"]),
+            "quote_volume": float(data["quoteVolume"]),
+            "high_24h": float(data["highPrice"]),
+            "low_24h": float(data["lowPrice"]),
+            "trades": int(data["count"]),
+            "source": "Binance",
+            "timestamp": datetime.now(
+                timezone.utc
+            ).isoformat()
+        }
+
+    except Exception:
+        return None
+        
+        def analyze_market(data):
 
     if data is None or len(data) < 20:
         return None
