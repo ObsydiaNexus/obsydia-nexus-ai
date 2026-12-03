@@ -553,68 +553,107 @@ if initial_capital > 0:
 else:
     st.info("Saisissez un capital initial supérieur à zéro.")
     # ==========================================
-# LIVE MARKET DATA
+# LIVE MARKET DATA - COINBASE
 # ==========================================
 
 st.divider()
-
 st.header("🌐 LIVE MARKET DATA")
+
+live_assets = [
+    "Bitcoin",
+    "Ethereum",
+    "Solana",
+    "XRP"
+]
 
 selected_asset = st.selectbox(
     "Sélectionner une cryptomonnaie",
-    list(ASSETS.keys()),
+    live_assets,
     key="live_market_asset"
 )
 
 if st.button("Actualiser les données", key="refresh_live_market"):
-
     st.cache_data.clear()
 
 live_data = get_live_market_data(selected_asset)
+
+
+def format_market_value(value, decimals=2, suffix=""):
+    if value is None:
+        return "Non disponible"
+
+    return f"{value:,.{decimals}f}{suffix}"
+
 
 if live_data is not None:
 
     col1, col2 = st.columns(2)
 
     with col1:
+
         st.metric(
             "Prix actuel",
-            f"{live_data['price']:,.4f} USDT"
+            format_market_value(
+                live_data.get("price"),
+                4,
+                " USD"
+            )
         )
 
         st.metric(
             "Variation 24 h",
-            f"{live_data['daily_change']:.2f}%"
+            format_market_value(
+                live_data.get("daily_change"),
+                2,
+                "%"
+            )
         )
 
         st.metric(
             "Volume échangé",
-            f"{live_data['volume']:,.2f}"
+            format_market_value(
+                live_data.get("volume")
+            )
         )
 
     with col2:
+
         st.metric(
             "Plus haut 24 h",
-            f"{live_data['high_24h']:,.4f} USDT"
+            format_market_value(
+                live_data.get("high_24h"),
+                4,
+                " USD"
+            )
         )
 
         st.metric(
             "Plus bas 24 h",
-            f"{live_data['low_24h']:,.4f} USDT"
+            format_market_value(
+                live_data.get("low_24h"),
+                4,
+                " USD"
+            )
         )
 
         st.metric(
             "Nombre de transactions",
-            f"{live_data['trades']:,}"
+            format_market_value(
+                live_data.get("trades"),
+                0
+            )
         )
 
+    st.success("Connexion Coinbase opérationnelle.")
+
     st.caption(
-        "Source : Binance • Données de marché "
-        "actualisées toutes les 60 secondes."
+        f"Source : {live_data.get('source', 'Coinbase')} "
+        "• Actualisation automatique toutes les 60 secondes."
     )
 
 else:
-    st.warning(
-        "Données Binance indisponibles. "
-        "Vérifiez votre connexion ou réessayez."
+
+    st.error(
+        "Données Coinbase indisponibles. "
+        "Veuillez réessayer."
     )
