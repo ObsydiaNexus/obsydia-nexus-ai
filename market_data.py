@@ -26,7 +26,14 @@ COINBASE_ASSETS = {
     "Bitcoin": "BTC-USD",
     "Ethereum": "ETH-USD",
     "Solana": "SOL-USD",
-    "XRP": "XRP-USD"
+    "XRP": "XRP-USD",
+    "Dogecoin": "DOGE-USD",
+    "Cardano": "ADA-USD",
+    "Avalanche": "AVAX-USD",
+    "Chainlink": "LINK-USD",
+    "Litecoin": "LTC-USD",
+    "Bitcoin Cash": "BCH-USD",
+    "Stellar": "XLM-USD"
 }
 
 
