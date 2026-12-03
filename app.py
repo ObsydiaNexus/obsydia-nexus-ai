@@ -209,43 +209,92 @@ elif page == "Smart Recovery":
             f"{result['recovery_needed_percent']:.2f} %"
         )
 
+# ==================================
 # MARKET SCANNER
+# ==================================
+
 elif page == "Market Scanner":
 
-    st.header("Market Scanner")
+    st.header("📡 MARKET SCANNER")
     st.caption("Analyse des marchés en données réelles")
 
     asset = st.selectbox(
-        "Actif à analyser",
-        list(ASSETS.keys())
+        "Cryptomonnaie à analyser",
+        list(ASSETS.keys()),
+        key="scanner_asset"
     )
 
-    if st.button("Lancer l'analyse"):
+    if st.button("Lancer l'analyse", key="scanner_run"):
 
-        with st.spinner("Analyse en cours..."):
+        with st.spinner("Analyse des marchés en cours..."):
 
-            data = get_market_data(asset)
+            live_data = get_live_market_data(asset)
+
+            data = get_market_data(
+                asset,
+                period="3mo",
+                interval="1d"
+            )
+
             result = analyze_market(data)
 
-        if result:
+        if result is not None:
 
             st.success("Analyse terminée")
 
-            a, b, c = st.columns(3)
+            st.subheader("📊 Données du marché")
 
-            a.metric("Cours actuel", f"${result['price']:,.4f}")
-            b.metric("Variation 24h", f"{result['daily_change']}%")
-            c.metric("Variation 7 jours", f"{result['weekly_change']}%")
+            col1, col2, col3 = st.columns(3)
 
-            st.metric("Volatilité", f"{result['volatility']}%")
+            if live_data is not None:
+                col1.metric(
+                    "Prix actuel",
+                    f"${live_data['price']:,.4f}"
+                )
 
-            st.subheader("Tendance")
+                if live_data.get("daily_change") is not None:
+                    col2.metric(
+                        "Variation 24 h",
+                        f"{live_data['daily_change']:.2f}%"
+                    )
+                else:
+                    col2.metric("Variation 24 h", "Non disponible")
+
+            else:
+                col1.metric(
+                    "Dernier cours historique",
+                    f"${result['price']:,.4f}"
+                )
+                col2.metric(
+                    "Variation 24 h",
+                    f"{result['daily_change']:.2f}%"
+                )
+
+            col3.metric(
+                "Variation 7 jours",
+                f"{result['weekly_change']:.2f}%"
+            )
+
+            st.metric(
+                "Volatilité historique",
+                f"{result['volatility']:.2f}%"
+            )
+
+            st.subheader("📈 Tendance détectée")
             st.write(result["trend"])
 
+            st.subheader("Évolution du cours")
             st.line_chart(data["Close"])
 
+            st.caption(
+                "Prix en direct si disponible via Coinbase. "
+                "Analyse historique via Yahoo Finance."
+            )
+
         else:
-            st.error("Données indisponibles.")
+            st.error(
+                "Données indisponibles pour cet actif."
+            )
 # PORTFOLIO MANAGER
 elif page == "Portfolio Manager":
 
