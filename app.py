@@ -431,3 +431,50 @@ st.progress(reserve_rate)
 st.success("Réserve de sécurité calculée.")
 
 st.caption("Protection simulée : aucune transaction réelle.")
+
+# ==================================
+# AI MARKET INTELLIGENCE
+# ==================================
+
+st.markdown("---")
+st.header("🧠 AI MARKET INTELLIGENCE")
+
+st.write("Moteur d'analyse et d'interprétation du marché.")
+
+market_trend = st.selectbox(
+    "Tendance actuelle du marché",
+    ["Haussière", "Baissière", "Latérale"],
+    key="market_trend"
+)
+
+market_volatility = st.selectbox(
+    "Volatilité du marché",
+    ["Faible", "Modérée", "Élevée", "Extrême"],
+    key="market_volatility"
+)
+
+if market_trend == "Haussière" and market_volatility in ["Faible", "Modérée"]:
+    market_signal = "POSITIF"
+    confidence = 85
+
+elif market_trend == "Baissière" and market_volatility == "Extrême":
+    market_signal = "RISQUE ÉLEVÉ"
+    confidence = 90
+
+elif market_trend == "Baissière":
+    market_signal = "NÉGATIF"
+    confidence = 75
+
+else:
+    market_signal = "NEUTRE"
+    confidence = 60
+
+st.markdown("### Résultat de l'analyse")
+
+st.metric("Signal du marché", market_signal)
+st.metric("Indice de confiance simulé", f"{confidence}%")
+
+st.info(
+    "Analyse indicative basée sur les paramètres sélectionnés. "
+    "Aucune donnée de marché réelle n'est encore connectée."
+)
