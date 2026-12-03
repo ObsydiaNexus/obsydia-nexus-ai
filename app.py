@@ -835,38 +835,7 @@ if st.button("Enregistrer une analyse"):
     st.success("Analyse enregistrée.")
 
 st.caption("OBSYDIA NEXUS AI • VERSION 1.0 • SIMULATION")
-# ==================================
-# CRASH PREDICTOR
-# ==================================
 
-st.markdown("---")
-st.header("📉 CRASH PREDICTOR")
-
-st.write("Analyse préventive des risques de chute du marché.")
-
-risk_level = st.selectbox(
-    "Niveau de volatilité",
-    ["Faible", "Modérée", "Élevée", "Extrême"]
-)
-
-if risk_level == "Faible":
-    crash_risk = 15
-elif risk_level == "Modérée":
-    crash_risk = 35
-elif risk_level == "Élevée":
-    crash_risk = 65
-else:
-    crash_risk = 90
-
-st.metric("Indice de risque simulé", f"{crash_risk}%")
-
-if crash_risk >= 80:
-    st.error("Risque simulé extrême : prudence.")
-elif crash_risk >= 60:
-    st.warning("Risque simulé élevé.")
-else:
-    st.success("Risque simulé modéré ou faible.")
-    
    # ==================================
 # RISK GUARDIAN
 # ==================================
