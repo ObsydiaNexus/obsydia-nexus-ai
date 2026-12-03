@@ -297,38 +297,27 @@ elif page == "Crash Predictor":
             )
 
             average_risk = crash_df["Risque"].mean()
+              st.subheader("🌐 Risque global du marché")
 
-            st.subheader("🌐 Risque global du marché")
+              st.metric(
+                  "Indice moyen de risque",
+                  f"{average_risk:.1f}/100"
+              )
 
-            st.metric(
-                "Indice moyen de risque",
-                f"{average_risk:.1f}/100"
-            )
-st.progress(
-    min(int(average_risk), 100)
-)
+              st.progress(min(int(average_risk), 100))
 
-if average_risk >= 70:
-    st.error("🔴 MARCHÉ SOUS TENSION")
-elif average_risk >= 45:
-    st.warning("🟠 VIGILANCE RENFORCÉE")
-elif average_risk >= 20:
-    st.info("🟡 SURVEILLANCE ACTIVE")
-else:
-    st.success("🟢 MARCHÉ STABLE")
-if average_risk >= 70:
-                st.error("ALERTE : risque global critique.")
+              if average_risk >= 70:
+                  st.error("🔴 MARCHÉ SOUS TENSION")
 
-            elif average_risk >= 45:
-                st.warning("Vigilance : risque global élevé.")
+              elif average_risk >= 45:
+                  st.warning("🟠 VIGILANCE RENFORCÉE")
 
-            elif average_risk >= 20:
-                st.info("Risque global modéré.")
+              elif average_risk >= 20:
+                  st.info("🟡 SURVEILLANCE ACTIVE")
 
-            else:
-                st.success("Risque global faible.")
-
-            critical = crash_df[
+              else:
+                  st.success("🟢 MARCHÉ STABLE")
+            
                 crash_df["Niveau"].isin(["CRITIQUE", "ÉLEVÉ"])
             ]
 
