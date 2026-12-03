@@ -12,13 +12,13 @@ ASSETS = {
     "XRP": "XRP-USD"
 }
 
-BINANCE_ASSETS = {
-    "Bitcoin": "BTCUSDT",
-    "Ethereum": "ETHUSDT",
-    "Solana": "SOLUSDT",
-    "BNB": "BNBUSDT",
-    "XRP": "XRPUSDT"
+COINBASE_ASSETS = {
+    "Bitcoin": "BTC-USD",
+    "Ethereum": "ETH-USD",
+    "Solana": "SOL-USD",
+    "XRP": "XRP-USD"
 }
+
 
 @st.cache_data(ttl=300)
 def get_market_data(asset, period="3mo", interval="1d"):
@@ -27,7 +27,10 @@ def get_market_data(asset, period="3mo", interval="1d"):
 
     try:
         ticker = yf.Ticker(ASSETS[asset])
-        data = ticker.history(period=period, interval=interval)
+        data = ticker.history(
+            period=period,
+            interval=interval
+        )
 
         if data.empty:
             return None
@@ -40,36 +43,90 @@ def get_market_data(asset, period="3mo", interval="1d"):
 
 @st.cache_data(ttl=60)
 def get_live_market_data(asset):
-    if asset not in BINANCE_ASSETS:
+
+    if asset not in COINBASE_ASSETS:
         return None
 
-    symbol = BINANCE_ASSETS[asset]
-    url = f"https://api.binance.com/api/v3/ticker/24hr?symbol={symbol}"
+    symbol = COINBASE_ASSETS[asset]
+
+    url = (
+        f"https://api.exchange.coinbase.com"
+        f"/products/{symbol}/stats"
+    )
 
     try:
-        response = requests.get(url, timeout=10)
+        response = requests.get(
+            url,
+            timeout=10,
+            headers={"Accept": "application/json"}
+        )
+
         response.raise_for_status()
         data = response.json()
+
+        price = float(data["last"])
+        opening = float(data["open"])
+
+        daily_change = (
+            ((price / opening) - 1) * 100
+            if opening > 0 else 0
+        )
 
         return {
             "asset": asset,
             "symbol": symbol,
-            "price": float(data["lastPrice"]),
-            "daily_change": float(data["priceChangePercent"]),
+            "price": price,
+            "daily_change": daily_change,
             "volume": float(data["volume"]),
-            "quote_volume": float(data["quoteVolume"]),
-            "high_24h": float(data["highPrice"]),
-            "low_24h": float(data["lowPrice"]),
-            "trades": int(data["count"]),
-            "source": "Binance",
-            "timestamp": datetime.now(timezone.utc).isoformat()
+            "quote_volume": None,
+            "high_24h": float(data["high"]),
+            "low_24h": float(data["low"]),
+            "trades": None,
+            "source": "Coinbase",
+            "timestamp": datetime.now(
+                timezone.utc
+            ).isoformat()
         }
 
     except Exception:
-        return None
+        try:
+            fallback_url = (
+                f"https://api.coinbase.com/v2/prices/"
+                f"{symbol}/spot"
+            )
+
+            response = requests.get(
+                fallback_url,
+                timeout=10
+            )
+
+            response.raise_for_status()
+            data = response.json()["data"]
+
+            price = float(data["amount"])
+
+            return {
+                "asset": asset,
+                "symbol": symbol,
+                "price": price,
+                "daily_change": None,
+                "volume": None,
+                "quote_volume": None,
+                "high_24h": None,
+                "low_24h": None,
+                "trades": None,
+                "source": "Coinbase",
+                "timestamp": datetime.now(
+                    timezone.utc
+                ).isoformat()
+            }
+
+        except Exception:
+            return None
 
 
 def analyze_market(data):
+
     if data is None or len(data) < 20:
         return None
 
@@ -78,8 +135,13 @@ def analyze_market(data):
     if len(close) < 20:
         return None
 
-    variation = (close.iloc[-1] / close.iloc[-2] - 1) * 100
-    variation_7d = (close.iloc[-1] / close.iloc[-8] - 1) * 100
+    variation = (
+        close.iloc[-1] / close.iloc[-2] - 1
+    ) * 100
+
+    variation_7d = (
+        close.iloc[-1] / close.iloc[-8] - 1
+    ) * 100
 
     variation_30d = (
         (close.iloc[-1] / close.iloc[-30] - 1) * 100
@@ -87,6 +149,7 @@ def analyze_market(data):
     )
 
     volatility = close.pct_change().std() * 100
+
     average_20 = close.rolling(20).mean().iloc[-1]
 
     average_50 = (
@@ -95,7 +158,12 @@ def analyze_market(data):
     )
 
     current_price = close.iloc[-1]
-    trend = "HAUSSIÈRE" if current_price > average_20 else "BAISSIÈRE"
+
+    trend = (
+        "HAUSSIÈRE"
+        if current_price > average_20
+        else "BAISSIÈRE"
+    )
 
     return {
         "price": round(float(current_price), 4),
