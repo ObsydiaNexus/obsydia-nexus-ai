@@ -552,3 +552,69 @@ if initial_capital > 0:
 
 else:
     st.info("Saisissez un capital initial supérieur à zéro.")
+    # ==========================================
+# LIVE MARKET DATA
+# ==========================================
+
+st.divider()
+
+st.header("🌐 LIVE MARKET DATA")
+
+selected_asset = st.selectbox(
+    "Sélectionner une cryptomonnaie",
+    list(ASSETS.keys()),
+    key="live_market_asset"
+)
+
+if st.button("Actualiser les données", key="refresh_live_market"):
+
+    st.cache_data.clear()
+
+live_data = get_live_market_data(selected_asset)
+
+if live_data is not None:
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        st.metric(
+            "Prix actuel",
+            f"{live_data['price']:,.4f} USDT"
+        )
+
+        st.metric(
+            "Variation 24 h",
+            f"{live_data['daily_change']:.2f}%"
+        )
+
+        st.metric(
+            "Volume échangé",
+            f"{live_data['volume']:,.2f}"
+        )
+
+    with col2:
+        st.metric(
+            "Plus haut 24 h",
+            f"{live_data['high_24h']:,.4f} USDT"
+        )
+
+        st.metric(
+            "Plus bas 24 h",
+            f"{live_data['low_24h']:,.4f} USDT"
+        )
+
+        st.metric(
+            "Nombre de transactions",
+            f"{live_data['trades']:,}"
+        )
+
+    st.caption(
+        "Source : Binance • Données de marché "
+        "actualisées toutes les 60 secondes."
+    )
+
+else:
+    st.warning(
+        "Données Binance indisponibles. "
+        "Vérifiez votre connexion ou réessayez."
+    )
