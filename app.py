@@ -210,90 +210,158 @@ elif page == "Smart Recovery":
         )
 
 # ==================================
-# MARKET SCANNER
+# MARKET SCANNER MULTI-ACTIFS
 # ==================================
 
 elif page == "Market Scanner":
 
     st.header("📡 MARKET SCANNER")
-    st.caption("Analyse des marchés en données réelles")
+    st.caption("Analyse automatique des 15 cryptomonnaies")
 
-    asset = st.selectbox(
-        "Cryptomonnaie à analyser",
-        list(ASSETS.keys()),
-        key="scanner_asset"
+    st.write(
+        "OBSYDIA compare les tendances, les variations "
+        "et la volatilité des différents actifs."
     )
 
-    if st.button("Lancer l'analyse", key="scanner_run"):
+    if st.button(
+        "LANCER LE SCAN COMPLET",
+        key="scanner_multi_run"
+    ):
 
-        with st.spinner("Analyse des marchés en cours..."):
+        results = []
 
-            live_data = get_live_market_data(asset)
+        progress = st.progress(0)
+        status = st.empty()
 
-            data = get_market_data(
-                asset,
-                period="3mo",
-                interval="1d"
+        assets_list = list(ASSETS.keys())
+        total_assets = len(assets_list)
+
+        for index, asset_name in enumerate(assets_list):
+
+            status.write(
+                f"Analyse de {asset_name} "
+                f"({index + 1}/{total_assets})..."
             )
 
-            result = analyze_market(data)
-
-        if result is not None:
-
-            st.success("Analyse terminée")
-
-            st.subheader("📊 Données du marché")
-
-            col1, col2, col3 = st.columns(3)
-
-            if live_data is not None:
-                col1.metric(
-                    "Prix actuel",
-                    f"${live_data['price']:,.4f}"
+            try:
+                data = get_market_data(
+                    asset_name,
+                    period="3mo",
+                    interval="1d"
                 )
 
-                if live_data.get("daily_change") is not None:
-                    col2.metric(
-                        "Variation 24 h",
-                        f"{live_data['daily_change']:.2f}%"
+                analysis = analyze_market(data)
+
+                if analysis is not None:
+
+                    live_data = get_live_market_data(
+                        asset_name
                     )
-                else:
-                    col2.metric("Variation 24 h", "Non disponible")
 
-            else:
-                col1.metric(
-                    "Dernier cours historique",
-                    f"${result['price']:,.4f}"
-                )
-                col2.metric(
-                    "Variation 24 h",
-                    f"{result['daily_change']:.2f}%"
-                )
+                    price = (
+                        live_data["price"]
+                        if live_data is not None
+                        else analysis["price"]
+                    )
 
-            col3.metric(
-                "Variation 7 jours",
-                f"{result['weekly_change']:.2f}%"
+                    change_24h = (
+                        live_data["daily_change"]
+                        if live_data is not None
+                        and live_data.get("daily_change") is not None
+                        else analysis["daily_change"]
+                    )
+
+                    volatility = analysis["volatility"]
+                    trend = analysis["trend"]
+
+                    if trend == "HAUSSIÈRE" and volatility < 5:
+                        signal = "POSITIF"
+
+                    elif trend == "BAISSIÈRE" and volatility >= 5:
+                        signal = "RISQUE ÉLEVÉ"
+
+                    elif trend == "BAISSIÈRE":
+                        signal = "NÉGATIF"
+
+                    else:
+                        signal = "NEUTRE"
+
+                    results.append({
+                        "Cryptomonnaie": asset_name,
+                        "Prix USD": round(price, 4),
+                        "Variation 24h (%)": round(change_24h, 2),
+                        "Variation 7j (%)": analysis["weekly_change"],
+                        "Volatilité (%)": volatility,
+                        "Tendance": trend,
+                        "Signal": signal
+                    })
+
+            except Exception:
+                pass
+
+            progress.progress(
+                (index + 1) / total_assets
             )
+
+        status.empty()
+        progress.empty()
+
+        if results:
+
+            df = pd.DataFrame(results)
+
+            df = df.sort_values(
+                by="Variation 7j (%)",
+                ascending=False
+            )
+
+            st.success(
+                f"Scan terminé : {len(results)} actifs analysés sur {total_assets}."
+            )
+
+            st.subheader("🏆 Classement des cryptomonnaies")
+
+            st.dataframe(
+                df,
+                use_container_width=True,
+                hide_index=True
+            )
+
+            st.subheader("📈 Meilleure performance sur 7 jours")
+
+            best = df.iloc[0]
 
             st.metric(
-                "Volatilité historique",
-                f"{result['volatility']:.2f}%"
+                best["Cryptomonnaie"],
+                f"{best['Variation 7j (%)']:.2f}%"
             )
 
-            st.subheader("📈 Tendance détectée")
-            st.write(result["trend"])
+            st.subheader("⚠️ Actifs présentant un risque élevé")
 
-            st.subheader("Évolution du cours")
-            st.line_chart(data["Close"])
+            risky = df[
+                df["Signal"] == "RISQUE ÉLEVÉ"
+            ]
+
+            if not risky.empty:
+                st.dataframe(
+                    risky,
+                    use_container_width=True,
+                    hide_index=True
+                )
+            else:
+                st.info("Aucun actif classé en risque élevé.")
 
             st.caption(
-                "Prix en direct si disponible via Coinbase. "
-                "Analyse historique via Yahoo Finance."
+                "Analyse indicative basée sur les données historiques "
+                "et les prix Coinbase disponibles. "
+                "Aucune prédiction ni transaction automatique."
             )
 
         else:
+
             st.error(
-                "Données indisponibles pour cet actif."
+                "Aucune donnée exploitable. "
+                "Vérifiez la connexion aux fournisseurs de données."
             )
 # PORTFOLIO MANAGER
 elif page == "Portfolio Manager":
