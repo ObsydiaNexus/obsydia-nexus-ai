@@ -22,17 +22,12 @@ BINANCE_ASSETS = {
 
 @st.cache_data(ttl=300)
 def get_market_data(asset, period="3mo", interval="1d"):
-
     if asset not in ASSETS:
         return None
 
     try:
         ticker = yf.Ticker(ASSETS[asset])
-
-        data = ticker.history(
-            period=period,
-            interval=interval
-        )
+        data = ticker.history(period=period, interval=interval)
 
         if data.empty:
             return None
@@ -41,26 +36,18 @@ def get_market_data(asset, period="3mo", interval="1d"):
 
     except Exception:
         return None
-        
-        @st.cache_data(ttl=60)
-def get_live_market_data(asset):
 
+
+@st.cache_data(ttl=60)
+def get_live_market_data(asset):
     if asset not in BINANCE_ASSETS:
         return None
 
     symbol = BINANCE_ASSETS[asset]
-
-    url = (
-        "https://api.binance.com/api/v3/ticker/24hr"
-        f"?symbol={symbol}"
-    )
+    url = f"https://api.binance.com/api/v3/ticker/24hr?symbol={symbol}"
 
     try:
-        response = requests.get(
-            url,
-            timeout=10
-        )
-
+        response = requests.get(url, timeout=10)
         response.raise_for_status()
         data = response.json()
 
@@ -75,16 +62,14 @@ def get_live_market_data(asset):
             "low_24h": float(data["lowPrice"]),
             "trades": int(data["count"]),
             "source": "Binance",
-            "timestamp": datetime.now(
-                timezone.utc
-            ).isoformat()
+            "timestamp": datetime.now(timezone.utc).isoformat()
         }
 
     except Exception:
         return None
-        
-def analyze_market(data):
 
+
+def analyze_market(data):
     if data is None or len(data) < 20:
         return None
 
@@ -93,34 +78,24 @@ def analyze_market(data):
     if len(close) < 20:
         return None
 
-    variation = (
-        close.iloc[-1] / close.iloc[-2] - 1
-    ) * 100
-
-    variation_7d = (
-        close.iloc[-1] / close.iloc[-8] - 1
-    ) * 100
+    variation = (close.iloc[-1] / close.iloc[-2] - 1) * 100
+    variation_7d = (close.iloc[-1] / close.iloc[-8] - 1) * 100
 
     variation_30d = (
-        close.iloc[-1] / close.iloc[-30] - 1
-    ) * 100 if len(close) >= 30 else None
+        (close.iloc[-1] / close.iloc[-30] - 1) * 100
+        if len(close) >= 30 else None
+    )
 
     volatility = close.pct_change().std() * 100
-
     average_20 = close.rolling(20).mean().iloc[-1]
 
     average_50 = (
         close.rolling(50).mean().iloc[-1]
-        if len(close) >= 50
-        else None
+        if len(close) >= 50 else None
     )
 
     current_price = close.iloc[-1]
-
-    if current_price > average_20:
-        trend = "HAUSSIÈRE"
-    else:
-        trend = "BAISSIÈRE"
+    trend = "HAUSSIÈRE" if current_price > average_20 else "BAISSIÈRE"
 
     return {
         "price": round(float(current_price), 4),
@@ -128,15 +103,13 @@ def analyze_market(data):
         "weekly_change": round(float(variation_7d), 2),
         "monthly_change": (
             round(float(variation_30d), 2)
-            if variation_30d is not None
-            else None
+            if variation_30d is not None else None
         ),
         "volatility": round(float(volatility), 2),
         "trend": trend,
         "average_20": round(float(average_20), 4),
         "average_50": (
             round(float(average_50), 4)
-            if average_50 is not None
-            else None
+            if average_50 is not None else None
         )
     }
