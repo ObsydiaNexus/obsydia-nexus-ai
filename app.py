@@ -274,7 +274,7 @@ elif page == "Crash Predictor":
         progress.empty()
         status.empty()
 
-                if crash_results:
+        if crash_results:
 
             crash_df = pd.DataFrame(crash_results)
 
