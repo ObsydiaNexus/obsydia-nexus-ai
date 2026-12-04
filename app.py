@@ -1478,6 +1478,170 @@ elif page == "Historique":
 
         st.rerun()
 
+# ==========================================
+# NEXUS GLOBAL INTELLIGENCE
+# ==========================================
+
+elif page == "NEXUS GLOBAL INTELLIGENCE":
+
+    st.header("🌐 NEXUS GLOBAL INTELLIGENCE")
+
+    st.caption(
+        "OBSYDIA NEXUS AI — MULTI-ASSET ANALYSIS ENGINE"
+    )
+
+    st.info(
+        "Analyse simultanée des 15 cryptomonnaies."
+    )
+
+    if st.button(
+        "🚀 LANCER L'ANALYSE GLOBALE",
+        key="nexus_global_run"
+    ):
+
+        results = []
+
+        progress = st.progress(0)
+
+        assets = list(ASSETS.keys())
+
+        with st.spinner(
+            "NEXUS AI analyse les marchés..."
+        ):
+
+            for index, asset in enumerate(assets):
+
+                try:
+
+                    data = get_market_data(
+                        asset,
+                        period="1y",
+                        interval="1d"
+                    )
+
+                    analysis = analyze_intelligence(data)
+
+                    if analysis is not None:
+
+                        results.append({
+
+                            "Actif": asset,
+
+                            "Prix USD": analysis["price"],
+
+                            "Tendance": analysis["trend"],
+
+                            "Signal": analysis["signal"],
+
+                            "Risque": analysis["risk_score"],
+
+                            "Confiance": analysis["confidence"],
+
+                            "RSI": analysis["rsi"],
+
+                            "Volatilité": analysis["volatility"],
+
+                            "Régime": analysis["market_regime"],
+
+                            "Anomalies": analysis["anomaly_count"]
+
+                        })
+
+                except Exception as error:
+
+                    st.warning(
+                        f"Erreur sur {asset} : {error}"
+                    )
+
+                progress.progress(
+                    (index + 1) / len(assets)
+                )
+
+        if results:
+
+            df = pd.DataFrame(results)
+
+            st.success(
+                f"{len(results)} actifs analysés sur {len(assets)}."
+            )
+
+            st.subheader("📊 VUE GLOBALE DU MARCHÉ")
+
+            col1, col2, col3 = st.columns(3)
+
+            col1.metric(
+                "Actifs analysés",
+                len(results)
+            )
+
+            col2.metric(
+                "Risque moyen",
+                f"{df['Risque'].mean():.1f}/100"
+            )
+
+            col3.metric(
+                "Confiance moyenne",
+                f"{df['Confiance'].mean():.1f}/100"
+            )
+
+            st.subheader("🏆 CLASSEMENT DES ACTIFS")
+
+            st.dataframe(
+                df.sort_values(
+                    "Confiance",
+                    ascending=False
+                ),
+                use_container_width=True,
+                hide_index=True
+            )
+
+            st.subheader("🛡️ CLASSEMENT DES RISQUES")
+
+            st.dataframe(
+                df.sort_values(
+                    "Risque",
+                    ascending=False
+                ),
+                use_container_width=True,
+                hide_index=True
+            )
+
+            st.subheader("📈 RÉPARTITION DES SIGNAUX")
+
+            st.bar_chart(
+                df["Signal"].value_counts()
+            )
+
+            st.subheader("🚨 ACTIFS À RISQUE ÉLEVÉ")
+
+            critical = df[
+                df["Risque"] >= 70
+            ]
+
+            if not critical.empty:
+
+                st.dataframe(
+                    critical,
+                    use_container_width=True,
+                    hide_index=True
+                )
+
+            else:
+
+                st.success(
+                    "Aucun actif ne présente un score de risque supérieur ou égal à 70."
+                )
+
+            st.caption(
+                "Analyses algorithmiques indicatives. "
+                "Aucune transaction réelle n'est exécutée."
+            )
+
+        else:
+
+            st.error(
+                "Aucune analyse disponible. Vérifiez les données de marché."
+            )
 
 # ==========================================
 # ENREGISTREMENT
