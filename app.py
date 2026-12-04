@@ -274,7 +274,7 @@ elif page == "Crash Predictor":
         progress.empty()
         status.empty()
 
-        if crash_results:
+                if crash_results:
 
             crash_df = pd.DataFrame(crash_results)
 
@@ -297,13 +297,15 @@ elif page == "Crash Predictor":
             )
 
             average_risk = crash_df["Risque"].mean()
-              st.subheader("🌐 Risque global du marché")
 
-              st.metric(
-                  "Indice moyen de risque",
-                  f"{average_risk:.1f}/100"
-              )
+            st.subheader("🌐 Risque global du marché")
 
+            st.metric(
+                "Indice moyen de risque",
+                f"{average_risk:.1f}/100"
+            )
+
+            st.progress(min(int(average_risk), 100))
               st.progress(min(int(average_risk), 100))
 
               if average_risk >= 70:
