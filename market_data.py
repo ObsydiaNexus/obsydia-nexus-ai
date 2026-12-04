@@ -36,6 +36,23 @@ COINBASE_ASSETS = {
     "Stellar": "XLM-USD"
 }
 
+BINANCE_ASSETS = {
+    "Bitcoin": "BTCUSDT",
+    "Ethereum": "ETHUSDT",
+    "Solana": "SOLUSDT",
+    "BNB": "BNBUSDT",
+    "XRP": "XRPUSDT",
+    "Cardano": "ADAUSDT",
+    "Dogecoin": "DOGEUSDT",
+    "Polkadot": "DOTUSDT",
+    "Avalanche": "AVAXUSDT",
+    "Chainlink": "LINKUSDT",
+    "Litecoin": "LTCUSDT",
+    "Bitcoin Cash": "BCHUSDT",
+    "TRON": "TRXUSDT",
+    "Stellar": "XLMUSDT",
+    "SUI": "SUIUSDT"
+}
 
 @st.cache_data(ttl=300)
 def get_market_data(asset, period="3mo", interval="1d"):
