@@ -2,7 +2,7 @@ import yfinance as yf
 import pandas as pd
 import streamlit as st
 import requests
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 ASSETS = {
     "Bitcoin": "BTC-USD",
