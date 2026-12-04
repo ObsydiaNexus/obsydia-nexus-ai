@@ -99,15 +99,15 @@ extra_pages = [
 ]
 
 menu = list(dict.fromkeys(
-[“Dashboard”]
-+ list(MODULES.values())
-+ extra_pages
-+ [“NEXUS GLOBAL INTELLIGENCE”]
+    ["Dashboard"]
+    + list(MODULES.values())
+    + extra_pages
+    + ["NEXUS GLOBAL INTELLIGENCE"]
 ))
 
 page = st.sidebar.selectbox(
-“NAVIGATION”,
-menu
+    "NAVIGATION",
+    menu
 )
 
 
