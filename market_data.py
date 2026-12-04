@@ -60,6 +60,262 @@ def get_market_data(asset, period="3mo", interval="1d"):
     if asset not in ASSETS:
         return None
 
+    # PERIODES
+    period_days = {
+        "5d": 5,
+        "1mo": 30,
+        "3mo": 90,
+        "6mo": 180,
+        "1y": 365,
+        "2y": 730
+    }
+
+    days = period_days.get(period)
+
+    if days is None:
+        return None
+
+    # INTERVALLES
+    granularity_map = {
+        "1d": 86400,
+        "1h": 3600,
+        "6h": 21600,
+        "15m": 900,
+        "5m": 300,
+        "1m": 60
+    }
+
+    granularity = granularity_map.get(interval)
+
+    if granularity is None:
+        return None
+
+    # ==================================
+    # SOURCE 1 : YAHOO FINANCE
+    # ==================================
+
+    try:
+        ticker = yf.Ticker(ASSETS[asset])
+
+        data = ticker.history(
+            period=period,
+            interval=interval
+        )
+
+        if data is not None and not data.empty:
+            return data
+
+    except Exception:
+        pass
+
+    # ==================================
+    # SOURCE 2 : COINBASE
+    # ==================================
+
+    if asset in COINBASE_ASSETS:
+
+        try:
+            symbol = COINBASE_ASSETS[asset]
+
+            end_date = datetime.now(timezone.utc)
+            start_date = end_date - timedelta(days=days)
+
+            all_candles = []
+
+            chunk_seconds = granularity * 290
+            current_start = start_date
+
+            while current_start < end_date:
+
+                current_end = min(
+                    current_start + timedelta(
+                        seconds=chunk_seconds
+                    ),
+                    end_date
+                )
+
+                url = (
+                    "https://api.exchange.coinbase.com"
+                    f"/products/{symbol}/candles"
+                )
+
+                params = {
+                    "start": current_start.isoformat(),
+                    "end": current_end.isoformat(),
+                    "granularity": granularity
+                }
+
+                response = requests.get(
+                    url,
+                    params=params,
+                    timeout=15,
+                    headers={"Accept": "application/json"}
+                )
+
+                response.raise_for_status()
+
+                candles = response.json()
+
+                if isinstance(candles, list):
+                    all_candles.extend(candles)
+
+                current_start = current_end
+
+            if all_candles:
+
+                data = pd.DataFrame(
+                    all_candles,
+                    columns=[
+                        "Time",
+                        "Low",
+                        "High",
+                        "Open",
+                        "Close",
+                        "Volume"
+                    ]
+                )
+
+                data["Time"] = pd.to_datetime(
+                    data["Time"],
+                    unit="s",
+                    utc=True
+                )
+
+                data = data.set_index("Time")
+                data = data.sort_index()
+                data = data[
+                    ~data.index.duplicated(keep="last")
+                ]
+
+                data = data[
+                    ["Open", "High", "Low", "Close", "Volume"]
+                ]
+
+                data = data.apply(
+                    pd.to_numeric,
+                    errors="coerce"
+                ).dropna()
+
+                if not data.empty:
+                    return data
+
+        except Exception:
+            pass
+
+    # ==================================
+    # SOURCE 3 : BINANCE
+    # ==================================
+
+    if asset in BINANCE_ASSETS:
+
+        try:
+            symbol = BINANCE_ASSETS[asset]
+
+            interval_ms = granularity * 1000
+
+            end_time = int(
+                datetime.now(timezone.utc).timestamp() * 1000
+            )
+
+            start_time = end_time - (
+                days * 24 * 60 * 60 * 1000
+            )
+
+            current_time = start_time
+            all_candles = []
+
+            url = "https://api.binance.com/api/v3/klines"
+
+            while current_time < end_time:
+
+                params = {
+                    "symbol": symbol,
+                    "interval": interval,
+                    "startTime": current_time,
+                    "endTime": end_time,
+                    "limit": 1000
+                }
+
+                response = requests.get(
+                    url,
+                    params=params,
+                    timeout=15
+                )
+
+                response.raise_for_status()
+
+                candles = response.json()
+
+                if not candles:
+                    break
+
+                all_candles.extend(candles)
+
+                last_time = int(candles[-1][0])
+
+                next_time = last_time + interval_ms
+
+                if next_time <= current_time:
+                    break
+
+                current_time = next_time
+
+            if not all_candles:
+                return None
+
+            data = pd.DataFrame(
+                all_candles,
+                columns=[
+                    "Time",
+                    "Open",
+                    "High",
+                    "Low",
+                    "Close",
+                    "Volume",
+                    "Close_Time",
+                    "Quote_Volume",
+                    "Trades",
+                    "Buy_Volume",
+                    "Buy_Quote_Volume",
+                    "Ignore"
+                ]
+            )
+
+            data["Time"] = pd.to_datetime(
+                data["Time"],
+                unit="ms",
+                utc=True
+            )
+
+            data = data.set_index("Time")
+
+            data = data[
+                ["Open", "High", "Low", "Close", "Volume"]
+            ]
+
+            data = data.apply(
+                pd.to_numeric,
+                errors="coerce"
+            )
+
+            data = data.sort_index()
+
+            data = data[
+                ~data.index.duplicated(keep="last")
+            ]
+
+            data = data.dropna()
+
+            if not data.empty:
+                return data
+
+        except Exception:
+            pass
+
+    return None
+    if asset not in ASSETS:
+        return None
+
     # SOURCE 1 : YAHOO FINANCE
     try:
         ticker = yf.Ticker(ASSETS[asset])
