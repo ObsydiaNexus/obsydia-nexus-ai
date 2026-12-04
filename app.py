@@ -1170,6 +1170,7 @@ elif page == "Nexus Intelligence":
 elif page == "AI Market Intelligence":
 
     st.header("🌐 AI MARKET INTELLIGENCE")
+    st.caption("OBSYDIA NEXUS AI — Intelligence Core 2.0")
 
     market_assets = [
         asset for asset in [
@@ -1190,51 +1191,175 @@ elif page == "AI Market Intelligence":
         )
 
         if st.button(
-            "LANCER L'ANALYSE",
+            "LANCER L'ANALYSE INTELLIGENTE",
             key="ai_market_run"
         ):
 
-            with st.spinner("Analyse en cours..."):
+            with st.spinner("NEXUS AI analyse le marché..."):
 
                 live = get_live_market_data(asset)
 
                 data = get_market_data(
                     asset,
-                    period="3mo",
+                    period="1y",
                     interval="1d"
                 )
 
-                analysis = analyze_market(data)
+                analysis = analyze_intelligence(data)
 
             if live is not None:
 
-                st.metric(
-                    "Prix actuel",
-                    f"{live['price']:,.4f} USD"
-                )
+                st.subheader("📡 Données en direct")
+
+                if isinstance(live, dict) and live.get("price") is not None:
+
+                    st.metric(
+                        "Prix actuel",
+                        f"{float(live['price']):,.4f} USD"
+                    )
+
+                else:
+                    st.warning("Prix en direct indisponible.")
 
             if analysis is not None:
 
-                st.metric(
+                st.success("Analyse NEXUS AI terminée.")
+
+                st.subheader("🧠 Intelligence centrale")
+
+                col1, col2, col3 = st.columns(3)
+
+                col1.metric(
+                    "Signal",
+                    analysis["signal"]
+                )
+
+                col2.metric(
                     "Tendance",
                     analysis["trend"]
                 )
 
-                st.metric(
-                    "Variation 7 jours",
-                    f"{analysis['weekly_change']:.2f}%"
+                col3.metric(
+                    "Confiance",
+                    f"{analysis['confidence']}/100"
                 )
 
-                st.metric(
+                st.subheader("📊 Indicateurs techniques")
+
+                col1, col2, col3 = st.columns(3)
+
+                col1.metric(
+                    "RSI",
+                    analysis["rsi"]
+                )
+
+                col2.metric(
+                    "MACD",
+                    analysis["macd"]
+                )
+
+                col3.metric(
+                    "ADX",
+                    analysis["adx"]
+                    if analysis["adx"] is not None
+                    else "N/A"
+                )
+
+                col1, col2, col3 = st.columns(3)
+
+                col1.metric(
+                    "EMA 20",
+                    analysis["ema20"]
+                )
+
+                col2.metric(
+                    "EMA 50",
+                    analysis["ema50"]
+                )
+
+                col3.metric(
+                    "EMA 200",
+                    analysis["ema200"]
+                )
+
+                st.subheader("🛡️ Protection du capital")
+
+                col1, col2, col3 = st.columns(3)
+
+                col1.metric(
+                    "Risque",
+                    f"{analysis['risk_score']}/100"
+                )
+
+                col2.metric(
+                    "Score tendance",
+                    f"{analysis['trend_score']}/100"
+                )
+
+                col3.metric(
                     "Volatilité",
-                    f"{analysis['volatility']:.2f}%"
+                    f"{analysis['volatility']}%"
+                )
+
+                st.progress(
+                    analysis["risk_score"] / 100
+                )
+
+                st.subheader("🌐 Régime du marché")
+
+                st.info(
+                    analysis["market_regime"]
+                )
+
+                st.write(
+                    "Variation :",
+                    f"{analysis['daily_change']}%"
+                )
+
+                st.write(
+                    "Drawdown :",
+                    f"{analysis['drawdown']}%"
+                )
+
+                st.write(
+                    "Volume relatif :",
+                    analysis["volume_ratio"]
+                    if analysis["volume_ratio"] is not None
+                    else "Indisponible"
+                )
+
+                st.subheader("🚨 Détection des anomalies")
+
+                if analysis["anomalies"]:
+
+                    for anomaly in analysis["anomalies"]:
+                        st.warning(anomaly)
+
+                else:
+                    st.success("Aucune anomalie détectée.")
+
+                st.subheader("🎯 Synthèse NEXUS AI")
+
+                st.write(
+                    "Recommandation :",
+                    analysis["recommendation"]
+                )
+
+                st.caption(
+                    "Analyse algorithmique indicative. "
+                    "Aucune transaction réelle n'est exécutée."
                 )
 
             else:
 
-                st.warning(
-                    "Données historiques insuffisantes."
+                st.error(
+                    "Analyse impossible. "
+                    "Vérifiez les données historiques."
                 )
+
+    else:
+
+        st.error("Aucun actif disponible.")
 
 
 # ==========================================
