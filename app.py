@@ -306,8 +306,7 @@ elif page == "Crash Predictor":
             )
 
             st.progress(min(int(average_risk), 100))
-              st.progress(min(int(average_risk), 100))
-
+            st.progress(min(int(average_risk), 100))
               if average_risk >= 70:
                   st.error("🔴 MARCHÉ SOUS TENSION")
 
