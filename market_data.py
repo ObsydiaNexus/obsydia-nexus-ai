@@ -39,18 +39,136 @@ COINBASE_ASSETS = {
 
 @st.cache_data(ttl=300)
 def get_market_data(asset, period="3mo", interval="1d"):
+
     if asset not in ASSETS:
         return None
 
+    # SOURCE 1 : YAHOO FINANCE
     try:
         ticker = yf.Ticker(ASSETS[asset])
+
         data = ticker.history(
             period=period,
             interval=interval
         )
 
-        if data.empty:
+        if data is not None and not data.empty:
+            return data
+
+    except Exception:
+        pass
+
+    # SOURCE 2 : COINBASE
+    if asset not in COINBASE_ASSETS:
+        return None
+
+    granularity_map = {
+        "1d": 86400,
+        "1h": 3600,
+        "6h": 21600,
+        "15m": 900,
+        "5m": 300,
+        "1m": 60
+    }
+
+    granularity = granularity_map.get(interval)
+
+    if granularity is None:
+        return None
+
+    period_days = {
+        "5d": 5,
+        "1mo": 30,
+        "3mo": 90,
+        "6mo": 180,
+        "1y": 365,
+        "2y": 730
+    }
+
+    days = period_days.get(period)
+
+    if days is None:
+        return None
+
+    try:
+        symbol = COINBASE_ASSETS[asset]
+
+        end_date = datetime.now(timezone.utc)
+        start_date = end_date - timedelta(days=days)
+
+        all_candles = []
+
+        chunk_seconds = granularity * 290
+        current_start = start_date
+
+        while current_start < end_date:
+
+            current_end = min(
+                current_start + timedelta(
+                    seconds=chunk_seconds
+                ),
+                end_date
+            )
+
+            url = (
+                "https://api.exchange.coinbase.com"
+                f"/products/{symbol}/candles"
+            )
+
+            params = {
+                "start": current_start.isoformat(),
+                "end": current_end.isoformat(),
+                "granularity": granularity
+            }
+
+            response = requests.get(
+                url,
+                params=params,
+                timeout=15,
+                headers={
+                    "Accept": "application/json"
+                }
+            )
+
+            response.raise_for_status()
+
+            candles = response.json()
+
+            if isinstance(candles, list):
+                all_candles.extend(candles)
+
+            current_start = current_end
+
+        if not all_candles:
             return None
+
+        data = pd.DataFrame(
+            all_candles,
+            columns=[
+                "Time",
+                "Low",
+                "High",
+                "Open",
+                "Close",
+                "Volume"
+            ]
+        )
+
+        data["Time"] = pd.to_datetime(
+            data["Time"],
+            unit="s",
+            utc=True
+        )
+
+        data = data.set_index("Time")
+
+        data = data.sort_index()
+
+        data = data[~data.index.duplicated(keep="last")]
+
+        data = data[
+            ["Open", "High", "Low", "Close", "Volume"]
+        ]
 
         return data
 
